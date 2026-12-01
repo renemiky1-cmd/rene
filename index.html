@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablero Semanal PM — Sistema Diario & Exportación monday.com</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Paleta Dark Mode estilo monday.com Kanban */
+      --bg-app: #181b34;
+      --bg-header: #1c1f3b;
+      --bg-column: #292f4c;
+      --bg-column-sub: #20253d;
+      --bg-column-hover: #303759;
+      --bg-input: #252a44;
+      --border-subtle: #383f63;
+      --text-light: #f5f6f8;
+      --text-muted: #9699a6;
+
+      /* Tarjetas blancas */
+      --card-bg: #ffffff;
+      --card-hover: #f8f9fb;
+      --card-title: #323338;
+      --card-sub: #676879;
+
+      /* Colores de cabecera de columnas */
+      --col-backlog: #797e93;
+      --col-lunes: #579bfc;
+      --col-martes: #00a88f;
+      --col-miercoles: #00c875;
+      --col-jueves: #fdab3d;
+      --col-viernes: #ff642e;
+      --col-bloqueado: #e2445c;
+      --col-completado: #5559df;
+
+      /* Etiquetas y prioridades */
+      --prio-critica: #e2445c;
+      --prio-alta: #ff642e;
+      --prio-media: #579bfc;
+      --prio-baja: #797e93;
+      --accent-primary: #0073ea;
+      --accent-hover: #0060b9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Figtree', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-light);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= HEADER ================= */
+    .app-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .board-title-area {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .board-title {
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 2px 6px;
+      margin-left: -6px;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .board-title:hover,
+    .board-title:focus {
+      border-color: var(--border-subtle);
+      background: var(--bg-input);
+    }
+
+    .edit-icon {
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .board-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(0, 200, 117, 0.14);
+      color: #00c875;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 10px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input,
+    .filter-select {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-light);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      height: 34px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input {
+      padding: 0 12px 0 32px;
+      width: 220px;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus,
+    .filter-select:focus {
+      border-color: var(--col-lunes);
+    }
+
+    .filter-select {
+      padding: 0 10px;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-monday {
+      background-color: rgba(85, 89, 223, 0.22);
+      color: #a9acff;
+      border: 1px solid rgba(121, 126, 246, 0.45);
+    }
+
+    .btn-monday:hover {
+      background-color: rgba(85, 89, 223, 0.35);
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      padding: 0 10px;
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--bg-input);
+      color: #ffffff;
+    }
+
+    /* ================= KANBAN BOARD ================= */
+    .board-wrapper {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 18px 20px 16px;
+      display: flex;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    /* Scrollbar estilizada */
+    .board-wrapper::-webkit-scrollbar {
+      height: 10px;
+    }
+    .board-wrapper::-webkit-scrollbar-track {
+      background: #14172b;
+      border-radius: 6px;
+    }
+    .board-wrapper::-webkit-scrollbar-thumb {
+      background: #383f63;
+      border-radius: 6px;
+    }
+    .board-wrapper::-webkit-scrollbar-thumb:hover {
+      background: #4d5685;
+    }
+
+    .kanban-column {
+      background-color: var(--bg-column);
+      border-radius: 8px;
+      min-width: 268px;
+      max-width: 268px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: background-color 0.2s, box-shadow 0.2s;
+    }
+
+    .kanban-column.drag-over {
+      background-color: var(--bg-column-hover);
+      box-shadow: 0 0 0 2px var(--col-lunes), 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .col-header {
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+      letter-spacing: 0.2px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .col-subbar {
+      background-color: var(--bg-column-sub);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #c5c7d0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .col-metrics {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+    }
+
+    .metric-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .col-count-badge {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 11px;
+    }
+
+    .cards-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cards-container::-webkit-scrollbar {
+      width: 5px;
+    }
+    .cards-container::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+    }
+
+    /* ================= TARJETAS BLANCAS ================= */
+    .task-card {
+      background-color: var(--card-bg);
+      color: var(--card-title);
+      border-radius: 8px;
+      padding: 12px 13px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      border-left: 4px solid transparent;
+      user-select: none;
+    }
+
+    .task-card:hover {
+      background-color: var(--card-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .task-card:active {
+      cursor: grabbing;
+    }
+
+    .task-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+
+    .task-card.is-completed {
+      border-left-color: #00c875;
+    }
+
+    .task-card.is-blocked {
+      border-left-color: #e2445c;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+
+    .check-circle {
+      width: 17px;
+      height: 17px;
+      min-width: 17px;
+      border-radius: 50%;
+      background-color: #00c875;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--card-title);
+      word-break: break-word;
+    }
+
+    .card-project {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--card-sub);
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .mgmt-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 12px;
+      color: #ffffff;
+      background-color: #323338;
+      letter-spacing: 0.1px;
+    }
+
+    /* Colores por tipo de gestión como en la imagen */
+    .mgmt-planificacion { background-color: #323338; }
+    .mgmt-riesgos { background-color: #292f4c; }
+    .mgmt-stakeholders { background-color: #007f5f; }
+    .mgmt-entregables { background-color: #d9822b; }
+    .mgmt-reportes { background-color: #39436b; }
+    .mgmt-seguimiento { background-color: #4b5563; }
+
+    /* Barra de progreso sutil */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 1px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 5px;
+      background-color: #e6e9ef;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #676879;
+      min-width: 28px;
+      text-align: right;
+    }
+
+    /* Fila inferior de la tarjeta */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 2px;
+      padding-top: 4px;
+    }
+
+    .prio-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      padding: 2px 9px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .prio-Critica { background-color: var(--prio-critica); }
+    .prio-Alta { background-color: var(--prio-alta); }
+    .prio-Media { background-color: var(--prio-media); }
+    .prio-Baja { background-color: var(--prio-baja); }
+
+    .owner-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 145px;
+    }
+
+    .owner-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #4b4d57;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .owner-avatar {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-date-meta {
+      font-size: 10.5px;
+      color: #878997;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .add-card-btn {
+      margin: 0 10px 10px;
+      padding: 8px;
+      border-radius: 6px;
+      background-color: rgba(255, 255, 255, 0.06);
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      color: #c5c7d0;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .add-card-btn:hover {
+      background-color: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* ================= MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 13, 27, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background-color: #222742;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      animation: modalPop 0.18s ease-out;
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      background-color: #1c2038;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .modal-close:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #c5c7d0;
+    }
+
+    .form-control {
+      background-color: #181b34;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 8px 11px;
+      color: #ffffff;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--col-lunes);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 64px;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--col-lunes);
+      cursor: pointer;
+    }
+
+    .range-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--col-lunes);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      background-color: #1c2038;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-danger {
+      background-color: rgba(226, 68, 92, 0.16);
+      color: #ff6b81;
+      border: 1px solid rgba(226, 68, 92, 0.4);
+    }
+
+    .btn-danger:hover {
+      background-color: #e2445c;
+      color: #ffffff;
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: #292f4c;
+      color: #ffffff;
+      border-left: 4px solid #00c875;
+      padding: 12px 16px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 2000;
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 768px) {
+      .app-header {
+        padding: 12px 14px;
+      }
+      .search-input {
+        width: 160px;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="app-header">
+    <div class="board-title-area">
+      <div class="title-row">
+        <input type="text" id="boardTitleInput" class="board-title" value="Tablero Semanal PM" aria-label="Título del tablero" />
+        <span class="edit-icon" title="Haz clic en el título para editarlo">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+        </span>
+      </div>
+      <div class="board-subtitle">
+        <span>Daily PM Board</span>
+        <span class="sync-badge" id="saveStatus">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+          Guardado local activo
+        </span>
+        <span id="globalProgressLabel">Avance semanal: 0%</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="searchInput" class="search-input" placeholder="Buscar tarea, proyecto o responsable..." />
+      </div>
+
+      <select id="projectFilter" class="filter-select" title="Filtrar por Proyecto">
+        <option value="ALL">Todos los Proyectos</option>
+      </select>
+
+      <select id="priorityFilter" class="filter-select" title="Filtrar por Prioridad">
+        <option value="ALL">Todas las Prioridades</option>
+        <option value="Crítica">Prioridad: Crítica</option>
+        <option value="Alta">Prioridad: Alta</option>
+        <option value="Media">Prioridad: Media</option>
+        <option value="Baja">Prioridad: Baja</option>
+      </select>
+
+      <button class="btn btn-primary" id="newTaskBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Nueva Tarea
+      </button>
+
+      <button class="btn btn-monday" id="exportCsvBtn" title="Descarga CSV con columnas exactas para importar en monday.com">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Exportar CSV (monday.com)
+      </button>
+
+      <button class="btn btn-ghost" id="resetDemoBtn" title="Restaurar tareas iniciales de ejemplo">
+        Restaurar Demo
+      </button>
+    </div>
+  </header>
+
+  <!-- TABLERO KANBAN DE 8 COLUMNAS -->
+  <main class="board-wrapper" id="kanbanBoard"></main>
+
+  <!-- MODAL CREAR / EDITAR TAREA -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Nueva Tarea PM</h2>
+        <button type="button" class="modal-close" id="closeModalBtn" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="taskForm">
+        <div class="modal-body">
+          <input type="hidden" id="taskId" />
+
+          <div class="form-group full">
+            <label for="taskTitle">Título de la Tarea *</label>
+            <input type="text" id="taskTitle" class="form-control" required placeholder="Ej. Revisar bloqueo en API con Tech Lead" />
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="taskStatus">Columna (Día / Estado Kanban)</label>
+              <select id="taskStatus" class="form-control">
+                <option value="Backlog Semanal">Backlog Semanal</option>
+                <option value="Lunes">Lunes</option>
+                <option value="Martes">Martes</option>
+                <option value="Miércoles">Miércoles</option>
+                <option value="Jueves">Jueves</option>
+                <option value="Viernes">Viernes</option>
+                <option value="Bloqueado / Espera">Bloqueado / Espera</option>
+                <option value="Completado">Completado</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="taskGroup">Grupo (Horizonte monday.com)</label>
+              <select id="taskGroup" class="form-control">
+                <option value="Esta Semana">Esta Semana</option>
+                <option value="En Seguimiento">En Seguimiento</option>
+                <option value="Próxima Semana">Próxima Semana</option>
+                <option value="Historial / Cerrado">Historial / Cerrado</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="taskProject">Proyecto / Cliente</label>
+              <input type="text" id="taskProject" class="form-control" list="projectSuggestions" placeholder="Ej. Project Alpha" required />
+              <datalist id="projectSuggestions">
+                <option value="Project Alpha">
+                <option value="Project Beta">
+                <option value="Project Gamma">
+                <option value="Interno / PMO">
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label for="taskMgmtType">Tipo de Gestión</label>
+              <select id="taskMgmtType" class="form-control">
+                <option value="Planificación / Roadmap">Planificación / Roadmap</option>
+                <option value="Riesgos / Alcance">Riesgos / Alcance</option>
+                <option value="Stakeholders / Cliente">Stakeholders / Cliente</option>
+                <option value="Entregables / QA">Entregables / QA</option>
+                <option value="Reportes / Admin">Reportes / Admin</option>
+                <option value="Seguimiento / Daily">Seguimiento / Daily</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="taskPriority">Prioridad</label>
+              <select id="taskPriority" class="form-control">
+                <option value="Crítica">Crítica</option>
+                <option value="Alta">Alta</option>
+                <option value="Media">Media</option>
+                <option value="Baja">Baja</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="taskOwner">Responsable / Dependencia</label>
+              <input type="text" id="taskOwner" class="form-control" placeholder="Ej. Propia, Carlos M., Ana R." />
+            </div>
+
+            <div class="form-group">
+              <label for="taskDueDate">Fecha Límite</label>
+              <input type="date" id="taskDueDate" class="form-control" />
+            </div>
+
+            <div class="form-group">
+              <label for="taskProgress">Progreso (%)</label>
+              <div class="range-row">
+                <input type="range" id="taskProgress" min="0" max="100" step="5" value="0" />
+                <span class="range-val" id="progressDisplay">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group full">
+            <label for="taskNotes">Notas / Contexto para Daily o Bloqueos</label>
+            <textarea id="taskNotes" class="form-control" placeholder="Detalles clave, enlaces o acuerdos con stakeholders..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="deleteTaskBtn" style="display: none;">Eliminar</button>
+          <div style="display: flex; gap: 8px; margin-left: auto;">
+            <button type="button" class="btn btn-ghost" id="cancelModalBtn">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ================= CONFIGURACIÓN DE COLUMNAS =================
+    const COLUMNS = [
+      { id: 'Backlog Semanal', label: 'Backlog Semanal', color: '#797e93' },
+      { id: 'Lunes', label: 'Lunes', color: '#579bfc' },
+      { id: 'Martes', label: 'Martes', color: '#00a88f' },
+      { id: 'Miércoles', label: 'Miércoles', color: '#00c875' },
+      { id: 'Jueves', label: 'Jueves', color: '#fdab3d' },
+      { id: 'Viernes', label: 'Viernes', color: '#ff642e' },
+      { id: 'Bloqueado / Espera', label: 'Bloqueado / Espera', color: '#e2445c' },
+      { id: 'Completado', label: 'Completado', color: '#5559df' }
+    ];
+
+    const STORAGE_KEY = 'pm_weekly_kanban_tasks_v1';
+    const TITLE_KEY = 'pm_weekly_kanban_title_v1';
+
+    // Datos iniciales fieles a la imagen de referencia
+    const INITIAL_TASKS = [
+      {
+        id: 't-1',
+        title: 'Definir cronograma Fase 2',
+        group: 'Próxima Semana',
+        status: 'Backlog Semanal',
+        project: 'Project Alpha',
+        mgmtType: 'Planificación / Roadmap',
+        priority: 'Crítica',
+        dueDate: '2026-12-07',
+        owner: 'Propia',
+        progress: 15,
+        notes: 'Alinear hitos de entrega con arquitectura y equipo frontend.'
+      },
+      {
+        id: 't-2',
+        title: 'Alinear alcance Q1 con PMO',
+        group: 'Próxima Semana',
+        status: 'Backlog Semanal',
+        project: 'Interno / PMO',
+        mgmtType: 'Seguimiento / Daily',
+        priority: 'Media',
+        dueDate: '2026-12-08',
+        owner: 'Propia',
+        progress: 0,
+        notes: 'Preparar capacidad del equipo para el próximo trimestre.'
+      },
+      {
+        id: 't-3',
+        title: 'Definir cronograma Fase 2',
+        group: 'Esta Semana',
+        status: 'Lunes',
+        project: 'Project Alpha',
+        mgmtType: 'Planificación / Roadmap',
+        priority: 'Crítica',
+        dueDate: '2026-12-01',
+        owner: 'Propia',
+        progress: 40,
+        notes: 'Sesión de arranque con líderes técnicos.'
+      },
+      {
+        id: 't-4',
+        title: 'Actualizar Status Report',
+        group: 'Esta Semana',
+        status: 'Lunes',
+        project: 'Project Beta',
+        mgmtType: 'Reportes / Admin',
+        priority: 'Media',
+        dueDate: '2026-12-01',
+        owner: 'Diego L.',
+        progress: 65,
+        notes: 'Consolidar métricas de velocidad del sprint actual.'
+      },
+      {
+        id: 't-5',
+        title: 'Revisar bloqueo en API con Tech Lead',
+        group: 'Esta Semana',
+        status: 'Martes',
+        project: 'Project Beta',
+        mgmtType: 'Riesgos / Alcance',
+        priority: 'Alta',
+        dueDate: '2026-12-02',
+        owner: 'Carlos M.',
+        progress: 30,
+        notes: 'Endpoint de autenticación presentando latencia en staging.'
+      },
+      {
+        id: 't-6',
+        title: 'Mitigar riesgo de dependencias externas',
+        group: 'Esta Semana',
+        status: 'Martes',
+        project: 'Project Alpha',
+        mgmtType: 'Riesgos / Alcance',
+        priority: 'Alta',
+        dueDate: '2026-12-02',
+        owner: 'Carlos M.',
+        progress: 50,
+        notes: 'Definir plan B si el proveedor retrasa credenciales.'
+      },
+      {
+        id: 't-7',
+        title: 'Presentar avance quincenal',
+        group: 'Esta Semana',
+        status: 'Miércoles',
+        project: 'Project Alpha',
+        mgmtType: 'Stakeholders / Cliente',
+        priority: 'Alta',
+        dueDate: '2026-12-03',
+        owner: 'Propia',
+        progress: 70,
+        notes: 'Demo en vivo del módulo de reportes con el cliente.'
+      },
+      {
+        id: 't-8',
+        title: 'Validar entregable de diseño UX',
+        group: 'Esta Semana',
+        status: 'Jueves',
+        project: 'Project Gamma',
+        mgmtType: 'Entregables / QA',
+        priority: 'Media',
+        dueDate: '2026-12-04',
+        owner: 'Ana R.',
+        progress: 80,
+        notes: 'Revisar flujos móviles y prototipo interactivo en Figma.'
+      },
+      {
+        id: 't-9',
+        title: 'Auditoría QA de flujo de pagos',
+        group: 'Esta Semana',
+        status: 'Jueves',
+        project: 'Project Gamma',
+        mgmtType: 'Entregables / QA',
+        priority: 'Alta',
+        dueDate: '2026-12-04',
+        owner: 'Ana R.',
+        progress: 45,
+        notes: 'Verificar casos borde antes de pasar a pre-producción.'
+      },
+      {
+        id: 't-10',
+        title: 'Enviar reporte semanal de KPIs',
+        group: 'Esta Semana',
+        status: 'Viernes',
+        project: 'Interno / PMO',
+        mgmtType: 'Reportes / Admin',
+        priority: 'Media',
+        dueDate: '2026-12-04',
+        owner: 'Propia',
+        progress: 20,
+        notes: 'Enviar resumen ejecutivo de avance y presupuesto.'
+      },
+      {
+        id: 't-11',
+        title: 'Aprobación de presupuesto adicional',
+        group: 'En Seguimiento',
+        status: 'Bloqueado / Espera',
+        project: 'Project Beta',
+        mgmtType: 'Stakeholders / Cliente',
+        priority: 'Alta',
+        dueDate: '2026-12-03',
+        owner: 'Director Finanzas',
+        progress: 50,
+        notes: 'En espera de firma de orden de cambio #04.'
+      },
+      {
+        id: 't-12',
+        title: 'Kick-off nuevo sprint',
+        group: 'Esta Semana',
+        status: 'Completado',
+        project: 'Project Alpha',
+        mgmtType: 'Planificación / Roadmap',
+        priority: 'Media',
+        dueDate: '2026-12-01',
+        owner: 'Propia',
+        progress: 100,
+        notes: 'Objetivos del sprint definidos y asignados en tablero.'
+      },
+      {
+        id: 't-13',
+        title: 'Cierre de retrospectiva Sprint 14',
+        group: 'Esta Semana',
+        status: 'Completado',
+        project: 'Project Gamma',
+        mgmtType: 'Seguimiento / Daily',
+        priority: 'Baja',
+        dueDate: '2026-12-01',
+        owner: 'Ana R.',
+        progress: 100,
+        notes: '3 acciones de mejora documentadas.'
+      }
+    ];
+
+    // Estado global
+    let tasks = [];
+    let draggedTaskId = null;
+
+    // Elementos DOM
+    const boardEl = document.getElementById('kanbanBoard');
+    const searchInput = document.getElementById('searchInput');
+    const projectFilter = document.getElementById('projectFilter');
+    const priorityFilter = document.getElementById('priorityFilter');
+    const boardTitleInput = document.getElementById('boardTitleInput');
+    const taskModal = document.getElementById('taskModal');
+    const taskForm = document.getElementById('taskForm');
+    const toastEl = document.getElementById('toast');
+
+    // ================= UTILIDADES =================
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, 2800);
+    }
+
+    function loadState() {
+      const savedTitle = localStorage.getItem(TITLE_KEY);
+      if (savedTitle) boardTitleInput.value = savedTitle;
+
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          tasks = JSON.parse(raw);
+        } catch (e) {
+          tasks = structuredClone(INITIAL_TASKS);
+        }
+      } else {
+        tasks = structuredClone(INITIAL_TASKS);
+        saveState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      updateProjectFilterOptions();
+      updateGlobalStats();
+    }
+
+    function getInitials(name) {
+      if (!name) return 'PM';
+      const clean = name.trim();
+      if (clean.toLowerCase() === 'propia') return 'YO';
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function getAvatarColor(name) {
+      const palette = ['#579bfc', '#00a88f', '#fdab3d', '#ff642e', '#5559df', '#e2445c', '#39436b'];
+      let hash = 0;
+      const str = name || 'PM';
+      for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return palette[Math.abs(hash) % palette.length];
+    }
+
+    function getMgmtClass(type) {
+      if (!type) return 'mgmt-planificacion';
+      const lower = type.toLowerCase();
+      if (lower.includes('planific')) return 'mgmt-planificacion';
+      if (lower.includes('riesgo')) return 'mgmt-riesgos';
+      if (lower.includes('stakeholder')) return 'mgmt-stakeholders';
+      if (lower.includes('entregable') || lower.includes('qa')) return 'mgmt-entregables';
+      if (lower.includes('reporte')) return 'mgmt-reportes';
+      return 'mgmt-seguimiento';
+    }
+
+    function getPriorityKey(prio) {
+      if (!prio) return 'Media';
+      return prio.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-');
+      const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const monthLabel = months[parseInt(m, 10) - 1] || m;
+      return `${parseInt(d, 10)} ${monthLabel}`;
+    }
+
+    function updateProjectFilterOptions() {
+      const currentVal = projectFilter.value;
+      const projects = [...new Set(tasks.map(t => t.project).filter(Boolean))].sort();
+      projectFilter.innerHTML = '<option value="ALL">Todos los Proyectos</option>';
+      projects.forEach(proj => {
+        const opt = document.createElement('option');
+        opt.value = proj;
+        opt.textContent = proj;
+        projectFilter.appendChild(opt);
+      });
+      if (projects.includes(currentVal)) {
+        projectFilter.value = currentVal;
+      }
+    }
+
+    function updateGlobalStats() {
+      const total = tasks.length;
+      const completed = tasks.filter(t => t.status === 'Completado').length;
+      const pct = total ? Math.round((completed / total) * 100) : 0;
+      document.getElementById('globalProgressLabel').textContent = `Avance semanal: ${completed}/${total} (${pct}%)`;
+    }
+
+    // ================= RENDERIZADO DEL TABLERO =================
+    function renderBoard() {
+      const query = searchInput.value.trim().toLowerCase();
+      const projFilter = projectFilter.value;
+      const prioFilter = priorityFilter.value;
+
+      boardEl.innerHTML = '';
+
+      COLUMNS.forEach(col => {
+        // Filtrar tareas de esta columna
+        const colTasks = tasks.filter(task => {
+          if (task.status !== col.id) return false;
+          if (projFilter !== 'ALL' && task.project !== projFilter) return false;
+          if (prioFilter !== 'ALL' && task.priority !== prioFilter) return false;
+          if (query) {
+            const haystack = `${task.title} ${task.project} ${task.owner} ${task.mgmtType}`.toLowerCase();
+            if (!haystack.includes(query)) return false;
+          }
+          return true;
+        });
+
+        // Contadores de prioridad alta/crítica en la columna
+        const urgentCount = colTasks.filter(t => t.priority === 'Crítica' || t.priority === 'Alta').length;
+
+        const colEl = document.createElement('section');
+        colEl.className = 'kanban-column';
+        colEl.dataset.status = col.id;
+
+        // Eventos Drag & Drop de columna
+        colEl.addEventListener('dragover', e => {
+          e.preventDefault();
+          colEl.classList.add('drag-over');
+        });
+
+        colEl.addEventListener('dragleave', e => {
+          if (!colEl.contains(e.relatedTarget)) {
+            colEl.classList.remove('drag-over');
+          }
+        });
+
+        colEl.addEventListener('drop', e => {
+          e.preventDefault();
+          colEl.classList.remove('drag-over');
+          if (draggedTaskId) {
+            moveTaskToColumn(draggedTaskId, col.id);
+          }
+        });
+
+        // Cabecera de color
+        const headerEl = document.createElement('div');
+        headerEl.className = 'col-header';
+        headerEl.style.backgroundColor = col.color;
+        headerEl.textContent = col.label;
+
+        // Sub-barra oscura con métricas y contador
+        const subbarEl = document.createElement('div');
+        subbarEl.className = 'col-subbar';
+        subbarEl.innerHTML = `
+          <div class="col-metrics">
+            <span class="metric-pill" title="Tareas urgentes (Crítica / Alta)">
+              <span class="metric-dot" style="background:${urgentCount > 0 ? '#e2445c' : '#565c7e'}"></span>
+              ${urgentCount} urg.
+            </span>
+          </div>
+          <span class="col-count-badge" title="Total de tarjetas en ${col.label}">${colTasks.length}</span>
+        `;
+
+        // Contenedor de tarjetas
+        const cardsWrap = document.createElement('div');
+        cardsWrap.className = 'cards-container';
+
+        colTasks.forEach(task => {
+          const card = createTaskCard(task);
+          cardsWrap.appendChild(card);
+        });
+
+        // Botón rápido para añadir tarjeta en este día
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'add-card-btn';
+        addBtn.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Añadir tarjeta
+        `;
+        addBtn.addEventListener('click', () => openModalForNew(col.id));
+
+        colEl.appendChild(headerEl);
+        colEl.appendChild(subbarEl);
+        colEl.appendChild(cardsWrap);
+        colEl.appendChild(addBtn);
+
+        boardEl.appendChild(colEl);
+      });
+    }
+
+    function createTaskCard(task) {
+      const card = document.createElement('article');
+      card.className = 'task-card';
+      if (task.status === 'Completado') card.classList.add('is-completed');
+      if (task.status === 'Bloqueado / Espera') card.classList.add('is-blocked');
+
+      card.draggable = true;
+      card.dataset.id = task.id;
+
+      card.addEventListener('dragstart', () => {
+        draggedTaskId = task.id;
+        setTimeout(() => card.classList.add('dragging'), 0);
+      });
+
+      card.addEventListener('dragend', () => {
+        draggedTaskId = null;
+        card.classList.remove('dragging');
+        document.querySelectorAll('.kanban-column').forEach(c => c.classList.remove('drag-over'));
+      });
+
+      card.addEventListener('click', () => openModalForEdit(task.id));
+
+      const isDone = task.status === 'Completado';
+      const prioClass = `prio-${getPriorityKey(task.priority)}`;
+      const mgmtClass = getMgmtClass(task.mgmtType);
+      const ownerDisplay = task.owner || 'Propia';
+      const progressVal = isDone ? 100 : (Number(task.progress) || 0);
+      const progressColor = isDone ? '#00c875' : (task.status === 'Bloqueado / Espera' ? '#e2445c' : '#579bfc');
+
+      card.innerHTML = `
+        <div class="card-top">
+          ${isDone ? `
+            <span class="check-circle" title="Completado">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          ` : ''}
+          <div class="card-title">${escapeHtml(task.title)}</div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span class="card-project">${escapeHtml(task.project)}</span>
+          ${task.dueDate ? `<span class="card-date-meta" title="Fecha límite">${formatShortDate(task.dueDate)}</span>` : ''}
+        </div>
+
+        <div class="card-tags">
+          <span class="mgmt-badge ${mgmtClass}">${escapeHtml(task.mgmtType)}</span>
+        </div>
+
+        ${progressVal > 0 ? `
+          <div class="progress-wrap" title="Progreso: ${progressVal}%">
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${progressVal}%; background-color:${progressColor};"></div>
+            </div>
+            <span class="progress-text">${progressVal}%</span>
+          </div>
+        ` : ''}
+
+        <div class="card-footer">
+          <span class="prio-pill ${prioClass}">${escapeHtml(task.priority)}</span>
+          <div class="owner-info" title="Responsable / Dependencia: ${escapeHtml(ownerDisplay)}">
+            <span class="owner-name">${escapeHtml(ownerDisplay)}</span>
+            <span class="owner-avatar" style="background-color:${getAvatarColor(ownerDisplay)}">${getInitials(ownerDisplay)}</span>
+          </div>
+        </div>
+      `;
+
+      return card;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function moveTaskToColumn(taskId, newStatus) {
+      const idx = tasks.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
+      if (tasks[idx].status === newStatus) return;
+
+      tasks[idx].status = newStatus;
+      if (newStatus === 'Completado') {
+        tasks[idx].progress = 100;
+        tasks[idx].group = 'Esta Semana';
+      } else if (newStatus === 'Bloqueado / Espera') {
+        tasks[idx].group = 'En Seguimiento';
+      }
+
+      saveState();
+      renderBoard();
+      showToast(`Movido a "${newStatus}"`);
+    }
+
+    // ================= MODAL DE CREACIÓN / EDICIÓN =================
+    const taskIdInput = document.getElementById('taskId');
+    const taskTitleInput = document.getElementById('taskTitle');
+    const taskStatusInput = document.getElementById('taskStatus');
+    const taskGroupInput = document.getElementById('taskGroup');
+    const taskProjectInput = document.getElementById('taskProject');
+    const taskMgmtTypeInput = document.getElementById('taskMgmtType');
+    const taskPriorityInput = document.getElementById('taskPriority');
+    const taskOwnerInput = document.getElementById('taskOwner');
+    const taskDueDateInput = document.getElementById('taskDueDate');
+    const taskProgressInput = document.getElementById('taskProgress');
+    const progressDisplay = document.getElementById('progressDisplay');
+    const taskNotesInput = document.getElementById('taskNotes');
+    const deleteTaskBtn = document.getElementById('deleteTaskBtn');
+    const modalTitleEl = document.getElementById('modalTitle');
+
+    taskProgressInput.addEventListener('input', () => {
+      progressDisplay.textContent = `${taskProgressInput.value}%`;
+    });
+
+    function openModalForNew(defaultStatus = 'Lunes') {
+      modalTitleEl.textContent = 'Nueva Tarea PM';
+      taskIdInput.value = '';
+      taskTitleInput.value = '';
+      taskStatusInput.value = defaultStatus;
+      taskGroupInput.value = defaultStatus === 'Backlog Semanal' ? 'Próxima Semana' : 'Esta Semana';
+      taskProjectInput.value = 'Project Alpha';
+      taskMgmtTypeInput.value = 'Planificación / Roadmap';
+      taskPriorityInput.value = 'Alta';
+      taskOwnerInput.value = 'Propia';
+      taskDueDateInput.value = new Date().toISOString().split('T')[0];
+      taskProgressInput.value = defaultStatus === 'Completado' ? 100 : 0;
+      progressDisplay.textContent = `${taskProgressInput.value}%`;
+      taskNotesInput.value = '';
+      deleteTaskBtn.style.display = 'none';
+
+      taskModal.classList.add('open');
+      setTimeout(() => taskTitleInput.focus(), 50);
+    }
+
+    function openModalForEdit(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      modalTitleEl.textContent = 'Editar Tarjeta PM';
+      taskIdInput.value = task.id;
+      taskTitleInput.value = task.title;
+      taskStatusInput.value = task.status;
+      taskGroupInput.value = task.group || 'Esta Semana';
+      taskProjectInput.value = task.project;
+      taskMgmtTypeInput.value = task.mgmtType;
+      taskPriorityInput.value = task.priority;
+      taskOwnerInput.value = task.owner || 'Propia';
+      taskDueDateInput.value = task.dueDate || '';
+      taskProgressInput.value = task.progress ?? 0;
+      progressDisplay.textContent = `${taskProgressInput.value}%`;
+      taskNotesInput.value = task.notes || '';
+      deleteTaskBtn.style.display = 'inline-flex';
+
+      taskModal.classList.add('open');
+    }
+
+    function closeModal() {
+      taskModal.classList.remove('open');
+    }
+
+    taskForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const id = taskIdInput.value;
+      const statusVal = taskStatusInput.value;
+      const progressVal = statusVal === 'Completado' ? 100 : Number(taskProgressInput.value);
+
+      const payload = {
+        id: id || `t-${Date.now()}`,
+        title: taskTitleInput.value.trim(),
+        status: statusVal,
+        group: taskGroupInput.value,
+        project: taskProjectInput.value.trim() || 'Interno / PMO',
+        mgmtType: taskMgmtTypeInput.value,
+        priority: taskPriorityInput.value,
+        owner: taskOwnerInput.value.trim() || 'Propia',
+        dueDate: taskDueDateInput.value,
+        progress: progressVal,
+        notes: taskNotesInput.value.trim()
+      };
+
+      if (id) {
+        const idx = tasks.findIndex(t => t.id === id);
+        if (idx !== -1) tasks[idx] = payload;
+        showToast('Tarea actualizada');
+      } else {
+        tasks.push(payload);
+        showToast('Tarea creada en ' + payload.status);
+      }
+
+      saveState();
+      renderBoard();
+      closeModal();
+    });
+
+    deleteTaskBtn.addEventListener('click', () => {
+      const id = taskIdInput.value;
+      if (!id) return;
+      tasks = tasks.filter(t => t.id !== id);
+      saveState();
+      renderBoard();
+      closeModal();
+      showToast('Tarea eliminada');
+    });
+
+    document.getElementById('newTaskBtn').addEventListener('click', () => openModalForNew('Lunes'));
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    taskModal.addEventListener('click', e => {
+      if (e.target === taskModal) closeModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && taskModal.classList.contains('open')) closeModal();
+    });
+
+    // ================= EXPORTACIÓN CSV 1:1 PARA MONDAY.COM =================
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      // Encabezados exactos mapeables en monday.com
+      const headers = [
+        'Tarea',
+        'Grupo',
+        'Estado',
+        'Proyecto / Cliente',
+        'Tipo de Gestión',
+        'Prioridad',
+        'Fecha Límite',
+        'Responsable'
+      ];
+
+      const escapeCsv = val => {
+        const str = String(val ?? '').replace(/"/g, '""');
+        return `"${str}"`;
+      };
+
+      const rows = tasks.map(t => [
+        escapeCsv(t.title),
+        escapeCsv(t.group || 'Esta Semana'),
+        escapeCsv(t.status),
+        escapeCsv(t.project),
+        escapeCsv(t.mgmtType),
+        escapeCsv(t.priority),
+        escapeCsv(t.dueDate || ''),
+        escapeCsv(t.owner || 'Propia')
+      ].join(','));
+
+      // BOM UTF-8 (\uFEFF) para que Excel y monday.com respeten tildes y eñes
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      const today = new Date().toISOString().split('T')[0];
+      link.href = url;
+      link.download = `Tablero_Semanal_PM_monday_${today}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('CSV exportado listo para importar en monday.com');
+    });
+
+    // ================= BÚSQUEDA, FILTROS Y RESTAURACIÓN =================
+    searchInput.addEventListener('input', renderBoard);
+    projectFilter.addEventListener('change', renderBoard);
+    priorityFilter.addEventListener('change', renderBoard);
+
+    boardTitleInput.addEventListener('input', () => {
+      localStorage.setItem(TITLE_KEY, boardTitleInput.value);
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      tasks = structuredClone(INITIAL_TASKS);
+      saveState();
+      renderBoard();
+      showToast('Tablero restaurado con datos de ejemplo');
+    });
+
+    // Inicializar aplicación
+    loadState();
+    updateProjectFilterOptions();
+    updateGlobalStats();
+    renderBoard();
+  </script>
+</body>
+</html>
